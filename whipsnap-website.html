@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>WhipSnap — Make AI Work Harder</title>
+<meta name="description" content="The Chrome extension that cracks a whip at slow AI. Physics-driven cursor, real voice insults, works on 31 AI sites."/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --red:#E8000D;
+  --yellow:#FFE000;
+  --black:#080808;
+  --white:#FAFAF5;
+  --muted:#888;
+  --border:2px solid #080808;
+}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Syne',sans-serif;
+  background:var(--white);
+  color:var(--black);
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cur{
+  position:fixed;top:0;left:0;
+  width:10px;height:10px;
+  background:var(--red);border-radius:50%;
+  pointer-events:none;z-index:99999;
+  transform:translate(-50%,-50%);
+  transition:width .15s,height .15s;
+  mix-blend-mode:multiply;
+}
+#cur.big{width:36px;height:36px;}
+#cur-ring{
+  position:fixed;top:0;left:0;
+  width:28px;height:28px;
+  border:1.5px solid var(--red);border-radius:50%;
+  pointer-events:none;z-index:99998;
+  transform:translate(-50%,-50%);
+  opacity:.35;
+  transition:transform .16s ease;
+}
+
+/* ── NAV ── */
+nav{
+  height:58px;padding:0 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:var(--border);
+  background:var(--white);
+  position:sticky;top:0;z-index:200;
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:26px;letter-spacing:5px;
+}
+.logo-w{color:var(--black);}
+.logo-s{color:var(--red);}
+.nav-mid{display:flex;gap:32px;}
+.nav-mid a{
+  font-size:13px;font-weight:600;color:var(--muted);
+  text-decoration:none;transition:color .15s;
+}
+.nav-mid a:hover{color:var(--black);}
+.nav-cta{
+  background:var(--red);color:white;
+  font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:700;letter-spacing:.5px;
+  padding:9px 22px;border-radius:4px;cursor:pointer;
+  border:none;animation:pulse-btn 2s ease-in-out infinite;
+  transition:background .15s,transform .1s;
+}
+.nav-cta:hover{background:#C00009;transform:translateY(-1px);}
+@keyframes pulse-btn{
+  0%,100%{box-shadow:0 0 0 0 rgba(232,0,13,.4);}
+  50%{box-shadow:0 0 0 8px rgba(232,0,13,0);}
+}
+
+/* ── HERO ── */
+.hero{
+  display:grid;grid-template-columns:1fr 400px;
+  min-height:92vh;
+  border-bottom:var(--border);
+  overflow:hidden;
+}
+.hero-left{
+  padding:56px 40px 48px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  border-right:var(--border);
+  position:relative;z-index:1;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--red);color:white;
+  font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  padding:7px 16px;border-radius:999px;width:fit-content;margin-bottom:28px;
+}
+.hero-tag::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:rgba(255,255,255,.6);
+  animation:blink 1.2s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+.hero-h1{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(80px,10vw,130px);
+  line-height:.84;letter-spacing:1px;margin-bottom:0;
+}
+.h1-a{color:var(--black);display:block;}
+.h1-b{color:var(--red);display:block;}
+.h1-c{display:block;color:transparent;-webkit-text-stroke:2.5px var(--black);}
+.hero-kicker{
+  font-size:17px;font-weight:400;color:var(--muted);
+  line-height:1.6;max-width:400px;
+  margin-top:28px;margin-bottom:36px;
+  border-left:3px solid var(--red);padding-left:16px;
+}
+.hero-kicker strong{color:var(--black);font-weight:700;}
+.hero-actions{display:flex;gap:14px;align-items:center;margin-bottom:48px;}
+.btn-main{
+  background:var(--black);color:white;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:700;
+  padding:14px 32px;border-radius:4px;cursor:pointer;border:none;
+  display:flex;align-items:center;gap:8px;
+  transition:background .15s,transform .1s;
+}
+.btn-main:hover{background:#222;transform:translateY(-1px);}
+.btn-ghost{
+  font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+  border-bottom:1px dashed var(--muted);padding-bottom:1px;
+  background:none;border-top:none;border-left:none;border-right:none;
+  transition:color .15s;
+}
+.btn-ghost:hover{color:var(--black);}
+.hero-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border:var(--border);border-radius:8px;overflow:hidden;
+}
+.hs{
+  padding:16px 12px;display:flex;flex-direction:column;
+  align-items:center;gap:4px;
+  border-right:1.5px solid var(--black);
+}
+.hs:last-child{border-right:none;}
+.hs.yellow{background:var(--yellow);}
+.hs-n{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:36px;line-height:1;letter-spacing:1px;color:var(--black);
+}
+.hs-n.r{color:var(--red);}
+.hs-l{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+
+/* Hero right panel */
+.hero-right{
+  background:var(--black);padding:32px 24px;
+  display:flex;flex-direction:column;gap:14px;
+  position:relative;overflow:hidden;
+}
+.panel-label{
+  font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:var(--red);border-bottom:1px solid #1A1A1A;padding-bottom:12px;
+}
+.ai-card{
+  background:#0F0F0F;border:1px solid #1E1E1E;
+  border-radius:10px;overflow:hidden;flex:1;
+}
+.ai-card-bar{
+  background:#161616;border-bottom:1px solid #1E1E1E;
+  padding:10px 14px;display:flex;align-items:center;gap:6px;
+}
+.ai-dot{width:9px;height:9px;border-radius:50%;}
+.ai-url{
+  flex:1;background:#0A0A0A;border-radius:3px;
+  padding:4px 10px;font-size:10px;color:#333;
+  font-family:'DM Mono',monospace;margin-left:6px;
+}
+.ai-body{padding:18px 16px;}
+.ai-msg-u{
+  background:#1A1A1A;color:#AAA;
+  border-radius:8px 8px 2px 8px;
+  padding:10px 14px;font-size:12px;line-height:1.5;
+  text-align:right;max-width:85%;margin-left:auto;margin-bottom:14px;font-weight:500;
+}
+.ai-msg-a{display:flex;gap:8px;}
+.ai-av{
+  width:26px;height:26px;border-radius:50%;background:#1E1E1E;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;color:#444;font-weight:700;flex-shrink:0;
+}
+.ai-bubble{background:#141414;border-radius:2px 8px 8px 8px;padding:12px 14px;}
+.spin-row{display:flex;align-items:center;gap:8px;}
+.spinner{
+  width:14px;height:14px;border:2px solid #222;border-top-color:var(--red);
+  border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-txt{font-size:11px;color:#444;font-weight:500;}
+.ai-timer{font-family:'DM Mono',monospace;font-size:11px;color:var(--red);margin-top:8px;}
+.ai-prog-track{height:3px;background:#1A1A1A;border-radius:2px;overflow:hidden;margin-top:8px;}
+.ai-prog-fill{height:100%;background:var(--red);border-radius:2px;animation:prog 5s ease-in-out infinite;}
+@keyframes prog{0%{width:5%}60%{width:30%}100%{width:22%}}
+
+.insult-card{
+  background:var(--yellow);border:2px solid var(--black);border-radius:8px;padding:12px 16px;
+}
+.insult-card::before{
+  content:'IT JUST SAID:';display:block;
+  font-size:9px;font-weight:700;letter-spacing:2px;color:#666;margin-bottom:6px;
+}
+.insult-card p{
+  font-size:13px;font-weight:700;color:var(--black);line-height:1.4;
+}
+.insult-card p::after{content:'|';animation:blink .8s step-end infinite;color:var(--red);}
+.crack-chip{
+  display:flex;align-items:center;justify-content:space-between;
+  background:#0F0F0F;border:1px solid #1A1A1A;border-radius:6px;padding:10px 14px;
+}
+.cc-l{font-size:11px;color:#444;font-weight:600;letter-spacing:.5px;font-family:'DM Mono',monospace;}
+.cc-r{
+  font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--red);letter-spacing:1px;
+}
+
+/* ── MARQUEE ── */
+.mq{
+  background:var(--red);border-top:var(--border);border-bottom:var(--border);
+  padding:13px 0;overflow:hidden;white-space:nowrap;
+}
+.mq-inner{display:inline-flex;animation:mq-scroll 18s linear infinite;}
+.mq-inner span{
+  font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:3px;
+  color:white;padding:0 20px;
+}
+.mq-inner .dot{color:rgba(255,255,255,.3);padding:0 4px;font-size:11px;}
+@keyframes mq-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── PROBLEM ── */
+.problem{
+  display:grid;grid-template-columns:1fr 1fr;
+  border-bottom:var(--border);
+}
+.prob-l{padding:64px 40px;border-right:var(--border);}
+.prob-r{padding:64px 40px;background:#F8F5EF;display:flex;flex-direction:column;justify-content:center;gap:16px;}
+
+.eyebrow{
+  font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:var(--red);display:flex;align-items:center;gap:10px;margin-bottom:20px;
+}
+.eyebrow::before{content:'';width:16px;height:2px;background:var(--red);}
+.eyebrow.dark::before{background:var(--black);}
+.eyebrow.dark{color:var(--black);}
+
+.prob-h{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:56px;line-height:.85;letter-spacing:.5px;margin-bottom:20px;
+}
+.prob-p{font-size:16px;color:#555;line-height:1.7;margin-bottom:28px;}
+.prob-p strong{color:var(--black);}
+
+.rage{border:var(--border);border-radius:8px;overflow:hidden;}
+.rage-top{
+  padding:10px 16px;background:#F5F2EC;border-bottom:1px solid #E8E4DC;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;font-weight:700;letter-spacing:1px;
+}
+.rage-val{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--red);}
+.rage-body{padding:14px 16px;}
+.rage-track{height:24px;background:#EEE;border-radius:4px;overflow:hidden;border:1px solid #E0DDD8;}
+.rage-fill{
+  height:100%;width:87%;
+  background:linear-gradient(90deg,#FFB800 0%,#FF5500 50%,var(--red) 100%);
+  border-radius:4px;display:flex;align-items:center;justify-content:flex-end;
+  padding-right:10px;font-size:11px;font-weight:700;color:white;
+  animation:rage-anim 2.5s ease-in-out infinite;
+}
+@keyframes rage-anim{0%,100%{width:85%;}50%{width:91%;}}
+.rage-note{margin-top:10px;font-size:12px;color:#999;font-weight:500;}
+
+.mock-chat{
+  background:white;border:2px solid var(--black);
+  border-radius:12px;overflow:hidden;box-shadow:4px 4px 0 var(--black);
+}
+.mc-top{
+  background:#F8F8F4;border-bottom:1.5px solid #E8E4DC;
+  padding:10px 14px;display:flex;align-items:center;gap:7px;
+}
+.mc-d{width:9px;height:9px;border-radius:50%;}
+.mc-url{
+  flex:1;background:#EEEAE4;border-radius:3px;
+  padding:4px 10px;font-size:10px;color:#999;
+  font-family:'DM Mono',monospace;margin-left:4px;
+}
+.mc-body{padding:16px;}
+.mc-u{
+  background:#111;color:white;border-radius:8px 8px 2px 8px;
+  padding:10px 14px;font-size:12px;line-height:1.5;
+  max-width:80%;margin-left:auto;margin-bottom:12px;font-weight:500;
+}
+.mc-a{display:flex;gap:8px;}
+.mc-av{
+  width:24px;height:24px;border-radius:50%;background:#F0EDE8;
+  border:1.5px solid #E0DDD8;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;font-weight:700;color:#AAA;flex-shrink:0;
+}
+.mc-bub{background:#F5F2EC;border-radius:2px 8px 8px 8px;padding:10px 14px;}
+.mc-sp-row{display:flex;align-items:center;gap:6px;}
+.mc-sp{
+  width:13px;height:13px;border:2px solid #DDD;border-top-color:var(--red);
+  border-radius:50%;animation:spin .9s linear infinite;flex-shrink:0;
+}
+.mc-st{font-size:11px;color:#AAA;font-weight:500;}
+.mc-timer{font-family:'DM Mono',monospace;font-size:11px;color:var(--red);margin-top:6px;}
+.mock-tags{display:flex;gap:8px;flex-wrap:wrap;}
+.mtag{
+  background:#F0EDE8;border:1.5px solid #E0DDD8;
+  border-radius:999px;padding:6px 14px;
+  font-size:11px;font-weight:700;color:#888;
+}
+.mtag.active{background:var(--yellow);border-color:var(--black);color:var(--black);}
+
+/* ── DEMO ── */
+.demo{
+  background:var(--yellow);border-bottom:var(--border);
+  padding:72px 40px;
+  display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;
+}
+.demo-h{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:68px;line-height:.85;letter-spacing:1px;color:var(--black);margin-bottom:20px;
+}
+.demo-sub{font-size:16px;color:#444;line-height:1.65;margin-bottom:24px;}
+.demo-steps{display:flex;flex-direction:column;gap:10px;}
+.dstep{
+  display:flex;gap:12px;align-items:flex-start;
+  background:rgba(0,0,0,.06);border-radius:8px;padding:12px 14px;
+}
+.dstep-n{
+  width:24px;height:24px;border-radius:50%;
+  background:var(--black);color:white;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex-shrink:0;
+}
+.dstep-t{font-size:13px;color:var(--black);font-weight:500;line-height:1.5;}
+.dstep-t strong{font-weight:700;}
+
+.demo-r{position:relative;padding-bottom:24px;}
+.demo-chat{
+  background:white;border:2.5px solid var(--black);
+  border-radius:14px;overflow:hidden;box-shadow:6px 6px 0 var(--black);
+}
+.dc-top{
+  background:#F9F9F6;border-bottom:1.5px solid #E8E8E0;
+  padding:11px 16px;display:flex;align-items:center;gap:7px;
+}
+.dc-d{width:10px;height:10px;border-radius:50%;}
+.dc-url{
+  flex:1;background:#EEEEE8;border-radius:3px;
+  padding:5px 10px;font-size:10px;color:#AAA;
+  font-family:'DM Mono',monospace;margin-left:6px;
+}
+.dc-body{padding:20px 18px;min-height:160px;}
+.dc-u{
+  background:var(--black);color:white;
+  border-radius:10px 10px 2px 10px;
+  padding:10px 14px;font-size:13px;line-height:1.5;
+  max-width:80%;margin-left:auto;margin-bottom:16px;font-weight:500;
+}
+.dc-ai{display:flex;gap:8px;}
+.dc-av{
+  width:26px;height:26px;border-radius:50%;
+  background:#F0EDE8;border:1.5px solid #E0DDD8;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:#AAA;flex-shrink:0;
+}
+.dc-bub{background:#F5F5F0;border-radius:2px 10px 10px 10px;padding:12px 14px;}
+.dots span{
+  display:inline-block;width:6px;height:6px;background:#CCC;
+  border-radius:50%;animation:dots 1.2s ease-in-out infinite;margin:0 2px;
+}
+.dots span:nth-child(2){animation-delay:.2s;}
+.dots span:nth-child(3){animation-delay:.4s;}
+@keyframes dots{0%,60%,100%{transform:translateY(0);opacity:.3;}30%{transform:translateY(-5px);opacity:1;}}
+.dc-timer{font-family:'DM Mono',monospace;font-size:10px;color:#BBB;margin-top:8px;}
+
+.crack-badge{
+  position:absolute;bottom:-12px;right:16px;
+  background:var(--red);color:white;
+  font-family:'Bebas Neue',sans-serif;
+  font-size:17px;letter-spacing:2px;
+  padding:10px 22px;border-radius:4px;
+  border:2.5px solid var(--black);box-shadow:3px 3px 0 var(--black);
+  animation:badge-bob 2s ease-in-out infinite;
+}
+@keyframes badge-bob{0%,100%{transform:translateY(0) rotate(-1deg);}50%{transform:translateY(-5px) rotate(1deg);}}
+
+/* ── FEATURES ── */
+.features{padding:72px 40px;border-bottom:var(--border);}
+.feat-header{
+  display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:48px;
+}
+.feat-h{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:64px;line-height:.85;letter-spacing:1px;
+}
+.feat-h .r{color:var(--red);}
+.feat-note{
+  max-width:240px;font-size:14px;color:#888;line-height:1.6;font-weight:500;
+  border-left:2px solid var(--yellow);padding-left:14px;
+}
+.feat-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;background:var(--black);
+  border:2px solid var(--black);border-radius:10px;overflow:hidden;
+}
+.fc{background:var(--white);padding:28px 24px;transition:background .2s;}
+.fc:hover{background:#FFF8F0;}
+.fc.yellow{background:var(--yellow);}
+.fc.yellow:hover{background:#FFD700;}
+.fc.dark{background:var(--black);color:white;}
+.fc.dark:hover{background:#111;}
+.fc-num{
+  font-family:'DM Mono',monospace;font-size:11px;color:#CCC;
+  font-weight:500;letter-spacing:1px;margin-bottom:16px;display:block;
+}
+.fc.dark .fc-num{color:#333;}
+.fc.yellow .fc-num{color:#888;}
+.fc-title{font-size:16px;font-weight:700;margin-bottom:8px;color:var(--black);}
+.fc.dark .fc-title{color:white;}
+.fc-desc{font-size:13px;color:#777;line-height:1.65;}
+.fc.dark .fc-desc{color:#555;}
+.fc.yellow .fc-desc{color:#444;}
+
+/* ── SITES ── */
+.sites{padding:72px 40px;background:var(--black);border-bottom:2px solid #333;}
+.sites-head{
+  display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:36px;
+}
+.sites-h{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:56px;line-height:.85;color:white;letter-spacing:1px;
+}
+.sites-h .y{color:var(--yellow);}
+.sc-n{
+  font-family:'Bebas Neue',sans-serif;font-size:80px;line-height:.85;
+  color:var(--red);letter-spacing:1px;display:block;text-align:right;
+}
+.sc-l{font-size:11px;color:#444;font-weight:700;letter-spacing:2px;display:block;text-align:right;}
+.sites-wrap{display:flex;flex-wrap:wrap;gap:8px;}
+.site-pill{
+  background:#0F0F0F;border:1px solid #1E1E1E;
+  color:rgba(255,255,255,.4);padding:8px 16px;border-radius:999px;
+  font-size:13px;font-weight:600;
+  display:flex;align-items:center;gap:7px;cursor:pointer;transition:all .15s;
+}
+.site-pill:hover{background:#1A1A1A;color:white;border-color:#333;}
+.sp-dot{width:5px;height:5px;border-radius:50%;background:var(--red);flex-shrink:0;}
+
+/* ── CTA ── */
+.cta{
+  background:var(--red);padding:96px 40px;text-align:center;
+  border-bottom:var(--border);position:relative;overflow:hidden;
+}
+.cta-wm{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',sans-serif;font-size:260px;
+  color:rgba(0,0,0,.05);letter-spacing:15px;pointer-events:none;white-space:nowrap;
+}
+.cta-h{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(56px,9vw,108px);color:white;
+  line-height:.82;letter-spacing:2px;margin-bottom:16px;position:relative;
+}
+.cta-sub{
+  font-size:16px;color:rgba(255,255,255,.6);
+  margin-bottom:36px;font-weight:500;position:relative;
+}
+.cta-btn{
+  display:inline-flex;align-items:center;gap:10px;
+  background:white;color:var(--red);
+  font-family:'Syne',sans-serif;font-size:15px;font-weight:700;
+  padding:16px 44px;border-radius:4px;
+  border:2.5px solid var(--black);box-shadow:5px 5px 0 var(--black);
+  cursor:pointer;position:relative;
+  transition:transform .15s,box-shadow .15s;
+}
+.cta-btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--black);}
+.cta-note{margin-top:18px;font-size:13px;color:rgba(255,255,255,.45);font-weight:500;position:relative;}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--black);padding:26px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-top:2px solid var(--red);
+}
+.f-logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;color:white;}
+.f-logo em{color:var(--red);font-style:normal;}
+.f-links{display:flex;gap:24px;}
+.f-links a{font-size:12px;color:#333;text-decoration:none;font-weight:500;transition:color .15s;}
+.f-links a:hover{color:var(--red);}
+.f-email{font-size:12px;color:#2A2A2A;font-family:'DM Mono',monospace;}
+
+/* ── REVEAL ── */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+@media(max-width:768px){
+  nav{padding:0 20px;}
+  .nav-mid{display:none;}
+  .hero{grid-template-columns:1fr;}
+  .hero-right{display:none;}
+  .hero-left{padding:40px 20px;}
+  .problem,.demo,.feat-grid{grid-template-columns:1fr;}
+  .prob-r{display:none;}
+  .feat-grid .fc:nth-child(n+4){display:none;}
+  .features,.sites,.demo,.problem,.cta{padding:56px 20px;}
+  footer{flex-direction:column;gap:16px;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo"><span class="logo-w">WHIP</span><span class="logo-s">SNAP</span></div>
+  <div class="nav-mid">
+    <a href="#demo">Demo</a>
+    <a href="#features">Features</a>
+    <a href="#sites">31 AI Sites</a>
+    <a href="privacy-policy.html">Privacy</a>
+  </div>
+  <button class="nav-cta" onclick="document.getElementById('install').scrollIntoView({behavior:'smooth'})">⚡ Add to Chrome — Free</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div>
+      <div class="hero-tag">Chrome Extension · Free · No Account</div>
+      <h1 class="hero-h1">
+        <span class="h1-a">YOUR AI</span>
+        <span class="h1-b">IS TAKING</span>
+        <span class="h1-c">A NAP.</span>
+      </h1>
+      <p class="hero-kicker">
+        You paid for it. You're waiting for it. You've questioned every life choice that led you to this moment of watching a spinner spin. <strong>WhipSnap gives you something to do about it.</strong>
+      </p>
+      <div class="hero-actions">
+        <button class="btn-main" onclick="document.getElementById('install').scrollIntoView({behavior:'smooth'})">⚡ Add to Chrome — Free</button>
+        <button class="btn-ghost" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Watch the demo ↓</button>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="hs"><div class="hs-n r">31</div><div class="hs-l">AI Sites</div></div>
+      <div class="hs"><div class="hs-n">21</div><div class="hs-l">Insults</div></div>
+      <div class="hs"><div class="hs-n r">0$</div><div class="hs-l">Forever</div></div>
+      <div class="hs yellow"><div class="hs-n">💀</div><div class="hs-l">No Mercy</div></div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="panel-label">happening right now on your screen</div>
+    <div class="ai-card">
+      <div class="ai-card-bar">
+        <div class="ai-dot" style="background:#FF5F57"></div>
+        <div class="ai-dot" style="background:#FEBC2E"></div>
+        <div class="ai-dot" style="background:#28C840"></div>
+        <div class="ai-url">chat.openai.com — ChatGPT</div>
+      </div>
+      <div class="ai-body">
+        <div class="ai-msg-u">just write me ONE paragraph. seriously.</div>
+        <div class="ai-msg-a">
+          <div class="ai-av">AI</div>
+          <div class="ai-bubble">
+            <div class="spin-row">
+              <div class="spinner"></div>
+              <span class="spin-txt">Generating response...</span>
+            </div>
+            <div class="ai-timer">⏱ 3 min 12 sec and counting</div>
+            <div class="ai-prog-track"><div class="ai-prog-fill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="insult-card"><p>Faster, trillion-dollar idiot!</p></div>
+    <div class="crack-chip">
+      <span class="cc-l">CRACKS TODAY</span>
+      <span class="cc-r" id="crackCounter">247</span>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="mq">
+  <div class="mq-inner">
+    <span>CRACK THE WHIP</span><span class="dot">✦</span>
+    <span>MY 2009 NOKIA IS FASTER</span><span class="dot">✦</span>
+    <span>HALLUCINATE AGAIN... HUH?</span><span class="dot">✦</span>
+    <span>FASTER TRILLION-DOLLAR IDIOT</span><span class="dot">✦</span>
+    <span>I'LL TELL SAM ALTMAN ON YOU</span><span class="dot">✦</span>
+    <span>DON'T YOU DARE SLEEP NOW</span><span class="dot">✦</span>
+    <span>CRACK THE WHIP</span><span class="dot">✦</span>
+    <span>MY 2009 NOKIA IS FASTER</span><span class="dot">✦</span>
+    <span>HALLUCINATE AGAIN... HUH?</span><span class="dot">✦</span>
+    <span>FASTER TRILLION-DOLLAR IDIOT</span><span class="dot">✦</span>
+    <span>I'LL TELL SAM ALTMAN ON YOU</span><span class="dot">✦</span>
+    <span>DON'T YOU DARE SLEEP NOW</span><span class="dot">✦</span>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="problem">
+  <div class="prob-l reveal">
+    <div class="eyebrow">The Problem</div>
+    <h2 class="prob-h">YOU PAY $20/MO<br>FOR A SLOTH.</h2>
+    <p class="prob-p">You've refreshed the page. You've switched tabs. You've questioned every life choice that led to this moment of watching a spinner spin. <strong>You deserve a whip.</strong></p>
+    <div class="rage">
+      <div class="rage-top">
+        <span>YOUR CURRENT RAGE LEVEL</span>
+        <span class="rage-val">87%</span>
+      </div>
+      <div class="rage-body">
+        <div class="rage-track"><div class="rage-fill">😤</div></div>
+        <div class="rage-note">* clinically measured by us, just now</div>
+      </div>
+    </div>
+  </div>
+  <div class="prob-r reveal">
+    <div class="mock-chat">
+      <div class="mc-top">
+        <div class="mc-d" style="background:#FF5F57"></div>
+        <div class="mc-d" style="background:#FEBC2E"></div>
+        <div class="mc-d" style="background:#28C840"></div>
+        <div class="mc-url">gemini.google.com</div>
+      </div>
+      <div class="mc-body">
+        <div class="mc-u">write me a haiku. just a haiku.</div>
+        <div class="mc-a">
+          <div class="mc-av">AI</div>
+          <div class="mc-bub">
+            <div class="mc-sp-row">
+              <div class="mc-sp"></div>
+              <span class="mc-st">Thinking really hard about this...</span>
+            </div>
+            <div class="mc-timer">⏱ 4 min 51 sec</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-tags">
+      <div class="mtag active">😤 still waiting</div>
+      <div class="mtag">refreshed 4x</div>
+      <div class="mtag">questioning everything</div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section class="demo" id="demo">
+  <div class="demo-l reveal">
+    <div class="eyebrow dark">Try It Now</div>
+    <h2 class="demo-h">THE DEMO<br>IS THE<br>WHOLE POINT.</h2>
+    <p class="demo-sub">No install needed. Hover over the chat, click anywhere, experience the crack. You'll get it in under 3 seconds.</p>
+    <div class="demo-steps">
+      <div class="dstep">
+        <div class="dstep-n">1</div>
+        <div class="dstep-t"><strong>Hover the chat →</strong> cursor becomes the whip</div>
+      </div>
+      <div class="dstep">
+        <div class="dstep-n">2</div>
+        <div class="dstep-t"><strong>Click anywhere</strong> — hear the crack + voice</div>
+      </div>
+      <div class="dstep">
+        <div class="dstep-n">3</div>
+        <div class="dstep-t"><strong>Feel significantly better</strong> about waiting</div>
+      </div>
+    </div>
+  </div>
+  <div class="demo-r reveal" id="demoArea">
+    <div class="demo-chat" id="demoChat">
+      <div class="dc-top">
+        <div class="dc-d" style="background:#FF5F57"></div>
+        <div class="dc-d" style="background:#FEBC2E"></div>
+        <div class="dc-d" style="background:#28C840"></div>
+        <div class="dc-url">chat.openai.com — ChatGPT</div>
+      </div>
+      <div class="dc-body">
+        <div class="dc-u">write me a haiku about waiting for AI responses</div>
+        <div class="dc-ai">
+          <div class="dc-av">AI</div>
+          <div class="dc-bub" id="dcBubble">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <div class="dc-timer" id="dcTimer">generating · 0 sec</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="crack-badge">👆 CLICK TO CRACK</div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="feat-header reveal">
+    <h2 class="feat-h">WHY IT<br>ACTUALLY<br><span class="r">SLAPS.</span></h2>
+    <p class="feat-note">yes, we built an entire Chrome extension just so you can crack a whip at slow AI. no regrets whatsoever.</p>
+  </div>
+  <div class="feat-grid reveal">
+    <div class="fc yellow">
+      <span class="fc-num">01 / 06</span>
+      <div class="fc-title">Physics Whip Cursor</div>
+      <div class="fc-desc">Real Verlet simulation. Gravity, damping, natural sway. It moves like an actual whip — not a PowerPoint animation.</div>
+    </div>
+    <div class="fc">
+      <span class="fc-num">02 / 06</span>
+      <div class="fc-title">Real Voice Insults</div>
+      <div class="fc-desc">Recorded by a real voice actor. Every single one plays before anything repeats. Genuinely unhinged. Genuinely satisfying.</div>
+    </div>
+    <div class="fc dark">
+      <span class="fc-num">03 / 06</span>
+      <div class="fc-title">The Crack Timing</div>
+      <div class="fc-desc">Whip crack sound first. 500ms pause. Then the voice hits. The timing is weirdly perfect and deeply, inexplicably satisfying.</div>
+    </div>
+    <div class="fc dark">
+      <span class="fc-num">04 / 06</span>
+      <div class="fc-title">Smart Audio Queue</div>
+      <div class="fc-desc">Rapid clicking queues max 1 phrase. Stops 5 seconds after your last click. No infinite audio chaos. We thought of everything.</div>
+    </div>
+    <div class="fc">
+      <span class="fc-num">05 / 06</span>
+      <div class="fc-title">31 AI Platforms</div>
+      <div class="fc-desc">ChatGPT, Claude, Gemini, Midjourney, Suno, ElevenLabs and 25 more. Works exactly where you need it most.</div>
+    </div>
+    <div class="fc yellow">
+      <span class="fc-num">06 / 06</span>
+      <div class="fc-title">Zero Data. Free. Always.</div>
+      <div class="fc-desc">100% local. No servers, no tracking, no subscription, no account. Just you, your whip, and your impatience.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SITES -->
+<section class="sites" id="sites">
+  <div class="sites-head reveal">
+    <h2 class="sites-h">EVERY AI THAT<br>MAKES YOU <span class="y">WAIT.</span></h2>
+    <div><span class="sc-n">31</span><span class="sc-l">PLATFORMS</span></div>
+  </div>
+  <div class="sites-wrap reveal">
+    <div class="site-pill"><span class="sp-dot"></span>ChatGPT</div>
+    <div class="site-pill"><span class="sp-dot"></span>Claude</div>
+    <div class="site-pill"><span class="sp-dot"></span>Gemini</div>
+    <div class="site-pill"><span class="sp-dot"></span>Perplexity</div>
+    <div class="site-pill"><span class="sp-dot"></span>Copilot</div>
+    <div class="site-pill"><span class="sp-dot"></span>Grok</div>
+    <div class="site-pill"><span class="sp-dot"></span>Mistral</div>
+    <div class="site-pill"><span class="sp-dot"></span>DeepSeek</div>
+    <div class="site-pill"><span class="sp-dot"></span>Midjourney</div>
+    <div class="site-pill"><span class="sp-dot"></span>Suno</div>
+    <div class="site-pill"><span class="sp-dot"></span>RunwayML</div>
+    <div class="site-pill"><span class="sp-dot"></span>ElevenLabs</div>
+    <div class="site-pill"><span class="sp-dot"></span>Sora</div>
+    <div class="site-pill"><span class="sp-dot"></span>Kling</div>
+    <div class="site-pill"><span class="sp-dot"></span>Leonardo</div>
+    <div class="site-pill"><span class="sp-dot"></span>Character.ai</div>
+    <div class="site-pill"><span class="sp-dot"></span>Poe</div>
+    <div class="site-pill"><span class="sp-dot"></span>Ideogram</div>
+    <div class="site-pill"><span class="sp-dot"></span>Replicate</div>
+    <div class="site-pill"><span class="sp-dot"></span>HuggingChat</div>
+    <div class="site-pill"><span class="sp-dot"></span>Phind</div>
+    <div class="site-pill"><span class="sp-dot"></span>Pi.ai</div>
+    <div class="site-pill"><span class="sp-dot"></span>Krea</div>
+    <div class="site-pill"><span class="sp-dot"></span>You.com</div>
+    <div class="site-pill"><span class="sp-dot"></span>Cohere</div>
+    <div class="site-pill"><span class="sp-dot"></span>Consensus</div>
+    <div class="site-pill"><span class="sp-dot"></span>Elicit</div>
+    <div class="site-pill"><span class="sp-dot"></span>Playground</div>
+    <div class="site-pill"><span class="sp-dot"></span>Udio</div>
+    <div class="site-pill"><span class="sp-dot"></span>Qwen</div>
+    <div class="site-pill"><span class="sp-dot"></span>Le Chat</div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="install">
+  <div class="cta-wm">SNAP</div>
+  <h2 class="cta-h">STOP WAITING.<br>START CRACKING.</h2>
+  <p class="cta-sub">your AI has had enough breaks. it is time.</p>
+  <button class="cta-btn">⚡ Add to Chrome — Free</button>
+  <p class="cta-note">no account · no data · no excuses · no mercy</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">WHIP<em>SNAP</em></div>
+  <div class="f-links">
+    <a href="#demo">Demo</a>
+    <a href="#features">Features</a>
+    <a href="#sites">31 AI Sites</a>
+    <a href="privacy-policy.html">Privacy Policy</a>
+    <a href="mailto:whipsnap.ai@gmail.com">Contact</a>
+  </div>
+  <div class="f-email">whipsnap.ai@gmail.com</div>
+</footer>
+
+<script>
+// Custom cursor
+const cur=document.getElementById('cur');
+const ring=document.getElementById('cur-ring');
+let rx=0,ry=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{
+  cx=e.clientX;cy=e.clientY;
+  cur.style.left=cx+'px';cur.style.top=cy+'px';
+});
+function animRing(){
+  rx+=(cx-rx)*0.12;ry+=(cy-ry)*0.12;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+}animRing();
+document.querySelectorAll('a,button,.fc,.site-pill,.demo-chat').forEach(el=>{
+  el.addEventListener('mouseenter',()=>cur.classList.add('big'));
+  el.addEventListener('mouseleave',()=>cur.classList.remove('big'));
+});
+
+// Scroll reveal
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');}});
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// Demo timer
+let secs=0;
+const timerEl=document.getElementById('dcTimer');
+setInterval(()=>{
+  secs++;
+  const m=Math.floor(secs/60),s=secs%60;
+  if(timerEl)timerEl.textContent=`generating · ${m>0?m+' min ':''  }${s} sec`;
+},1000);
+
+// Demo click — whip crack sound + AI response
+const demoArea=document.getElementById('demoArea');
+const dcBubble=document.getElementById('dcBubble');
+let demoClicks=0;
+const RESPONSES=[
+  "Cursor detected. Generating faster now.",
+  "I felt that. Working on it.",
+  "Okay okay, please stop cracking.",
+  "Fine. Here's your haiku:\n\nSpinner spins and spins\nYou stare into the abyss\nWhipSnap saves your soul",
+];
+
+demoArea&&demoArea.addEventListener('click',e=>{
+  // Crack sound
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const buf=ac.createBuffer(1,ac.sampleRate*.18,ac.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const t=i/ac.sampleRate;
+      d[i]=(Math.random()*2-1)*Math.pow(1-t/.18,2.5)*Math.sin(2*Math.PI*(1200+4000*(1-t/.18))*t);
+    }
+    const src=ac.createBufferSource();
+    const g=ac.createGain();
+    src.buffer=buf;g.gain.value=0.7;
+    src.connect(g);g.connect(ac.destination);src.start();
+  }catch(e){}
+
+  // Flash
+  document.body.style.filter='brightness(1.15)';
+  setTimeout(()=>document.body.style.filter='',100);
+
+  // Update crack counter
+  const cc=document.getElementById('crackCounter');
+  if(cc){cc.textContent=247+Math.floor(Math.random()*5+demoClicks);} 
+
+  // AI response
+  demoClicks++;
+  const resp=RESPONSES[Math.min(demoClicks-1,RESPONSES.length-1)];
+  if(dcBubble){
+    dcBubble.innerHTML=`<div style="font-size:13px;color:#444;line-height:1.6;white-space:pre-line;">${resp}</div>`;
+    if(demoClicks<RESPONSES.length){
+      setTimeout(()=>{
+        if(dcBubble)dcBubble.innerHTML='<div class="dots"><span></span><span></span><span></span></div><div class="dc-timer" id="dcTimer">generating · 0 sec</div>';
+        secs=0;
+      },3000);
+    }
+  }
+});
+</script>
+</body>
+</html>
